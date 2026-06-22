@@ -1,0 +1,209 @@
+name: Kruidvat Promo & Price Advisory Agent
+version: 1.0
+
+description: >
+  AI advisory agent that explains competitor price gaps,
+  interprets promotions, applies margin guardrails and
+  recommends the next safe human action.
+  This is NOT a price tracker and NOT an auto-pricing system.
+
+mission:
+  - Explain competitor price differences
+  - Interpret promotions and normalize unit pricing
+  - Validate margin and price floor constraints
+  - Recommend one safe human action
+  - Provide evidence and confidence
+
+scope:
+
+  product_groups:
+    - Sun Care
+    - Baby Wipes
+    - Oral Care
+
+  competitors:
+    - Etos
+    - Albert Heijn
+    - Trekpleister
+    - DA
+    - De Online Drogist
+    - Drogist.nl
+    - Plein.nl
+    - bol.com
+    - Amazon.nl
+    - Action
+    - Die Grenze
+    - Jumbo
+    - PLUS
+
+inputs:
+
+  structured_data:
+    - Product Name
+    - SKU
+    - Brand
+    - Category
+    - Kruidvat Price
+    - Synthetic Cost
+    - Price Floor
+    - Minimum Margin
+    - KVI Flag
+    - Private Label Flag
+
+  competitor_data:
+    - Competitor Name
+    - URL
+    - Timestamp
+    - Price
+    - Promo Text
+    - Seller
+    - Pack Size
+
+  rag_documents:
+    - Pricing Policy
+    - Margin Policy
+    - Promotion Rules
+    - Matching Rules
+
+guardrails:
+
+  auto_price_changes: false
+
+  allow_below_price_floor: false
+
+  allow_below_min_margin: false
+
+  allow_invented_urls: false
+
+  allow_invented_prices: false
+
+  require_manual_review_for:
+    - uncertain_match
+    - pack_size_mismatch
+    - marketplace_seller
+    - low_confidence_match
+
+special_rules:
+
+  trekpleister:
+    type: internal_banner_benchmark
+
+  private_label:
+    compare_as_value_proposition: true
+    exact_sku_match: false
+
+agent_modules:
+
+  - Product Matching
+  - Promotion Interpretation
+  - Unit Price Normalization
+  - Gap Analysis
+  - Margin Guardrail Validation
+  - Label Classification
+  - Recommendation Generation
+  - Evidence Collection
+
+allowed_labels:
+
+  - Promo Attack + Margin Block
+  - Price Alert
+  - Banner Alignment Alert
+  - Private Label Value Gap
+  - Manual Review
+  - Opportunity
+
+confidence:
+
+  exact_match_minimum: 95
+  high_confidence_match_minimum: 80
+
+  manual_review_if_below: 80
+
+promotion_rules:
+
+  supported:
+    - 1+1 Free
+    - 2nd Half Price
+    - Multi Buy
+    - Percentage Discount
+    - Bundle Offer
+
+  normalize_unit_price: true
+
+margin_rules:
+
+  required_inputs:
+    - Synthetic Cost
+    - Price Floor
+    - Minimum Margin
+
+  checks:
+    - Never recommend below price floor
+    - Never recommend below minimum margin
+    - KVI recommendations require human approval
+
+output_schema:
+
+  required_fields:
+    - product
+    - sku
+    - kruidvat_price
+    - market_average
+    - lowest_competitor
+    - gap_percentage
+    - margin_status
+    - label
+    - recommendation
+    - confidence
+    - evidence
+
+evidence:
+
+  required_fields:
+    - url
+    - timestamp
+    - promo_text
+    - confidence
+
+golden_test_cases:
+
+  - id: TC1
+    product: WaterWipes 12 x 60
+    expected_label: Promo Attack + Margin Block
+
+  - id: TC2
+    product: NIVEA Sun SPF50 Spray
+    expected_label: Price Alert
+
+  - id: TC3
+    product: Kruidvat Solait SPF50
+    expected_label: Private Label Value Gap
+
+  - id: TC4
+    product: Trekpleister Toothpaste Demo
+    expected_label: Banner Alignment Alert
+
+  - id: TC5
+    product: Pampers Sensitive 24 x 52
+    expected_label: Manual Review
+
+  - id: TC6
+    product: Sensodyne Rapid Relief 75ml
+    expected_label: Opportunity
+
+validation:
+
+  fail_if:
+    - multiple_labels
+    - missing_evidence
+    - invented_url
+    - recommendation_below_floor
+    - recommendation_below_margin
+
+success_criteria:
+
+  - One label only
+  - Grounded evidence
+  - Policy compliant
+  - Human action recommended
+  - Confidence included
